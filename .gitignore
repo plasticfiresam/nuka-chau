@@ -1,0 +1,12 @@
+/nuka-chau
+/nuka-chau.exe
+/bin/
+/dist/
+*.test
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+coverage.out
+.env
+.env.*
+.DS_Store

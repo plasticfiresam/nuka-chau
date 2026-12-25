@@ -1,0 +1,16 @@
+{
+  "name": "Shop",
+  "projects": [
+    {"id": "api", "root": "api", "adapters": ["ts"]},
+    {"id": "app", "root": "app", "adapters": ["dart"], "frameworks": ["flutter"]}
+  ],
+  "integrations": [
+    {
+      "type": "openapi",
+      "spec": "api/openapi.yaml",
+      "operationId": "getQuote",
+      "from": "api/quote.ts#quote",
+      "to": "app/lib/quote.dart#Quote.fromJson"
+    }
+  ]
+}

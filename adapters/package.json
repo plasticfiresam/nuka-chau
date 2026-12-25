@@ -1,0 +1,10 @@
+{
+  "name": "nuka-chau-adapters",
+  "private": true,
+  "dependencies": {
+    "@vue/compiler-sfc": "3.5.48",
+    "php-parser": "3.7.0",
+    "typescript": "6.0.3",
+    "vscode-languageserver": "9.0.1"
+  }
+}

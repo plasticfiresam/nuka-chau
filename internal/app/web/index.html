@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nuka Chau</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="network.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <img class="mark" src="mark.svg" alt="" width="34" height="34">
+    <b class="brand">Nuka Chau</b>
+    <span class="divider"></span>
+    <svg class="repo-icon" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 1 0 0 4h14v-4M9 7h6"/></svg>
+    <strong id="repo"></strong>
+    <span id="adapter"></span>
+    <div class="live"><span id="timing"></span><span id="status" role="status" class="busy">Подключение</span></div>
+  </header>
+  <main>
+    <aside>
+      <section class="query">
+        <h2>Источник</h2>
+        <div class="switch">
+          <button id="git" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M6 8v8M18 8c0 6-12 2-12 8"/></svg>Git diff</button>
+          <button id="manual" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></svg>Символ</button>
+        </div>
+        <p id="basis">Изменения относительно <code id="base"></code></p>
+        <form id="query" hidden>
+          <label for="file">Файл или файл:строка</label>
+          <input type="text" id="file" list="paths" placeholder="Путь от корня проекта" autocomplete="off" required spellcheck="false">
+          <datalist id="paths"></datalist>
+          <label for="symbol">Символ</label>
+          <select id="symbol" disabled><option value="">Весь файл</option></select>
+          <div class="actions">
+            <button class="primary" type="submit">Построить граф <span>↵</span></button>
+            <button id="addSource" type="button" aria-label="Добавить к источникам" title="Добавить к текущим источникам">+</button>
+          </div>
+          <div id="seeds" hidden></div>
+        </form>
+        <div class="depth"><label for="depth">Глубина связей</label><div class="stepper"><button id="shallower" aria-label="Уменьшить глубину">−</button><output id="depth">3</output><button id="deeper" aria-label="Увеличить глубину">+</button><button id="unlimited" aria-pressed="false" aria-label="Все достижимые символы" title="Все достижимые символы. В больших проектах анализ займёт больше времени.">∞</button></div></div>
+      </section>
+      <section class="files">
+        <h2>Файлы <span id="count">0</span></h2>
+        <div class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="filter" type="search" aria-label="Фильтр файлов" placeholder="Найти файл…" autocomplete="off"></div>
+        <div id="files"></div>
+      </section>
+    </aside>
+    <article>
+      <div class="heading">
+        <h1 id="heading">Граф влияния</h1>
+        <select id="view" aria-label="Представление">
+          <option value="files">По файлам</option>
+          <option value="symbols">По символам</option>
+          <option value="folders">По папкам</option>
+          <option value="tree">Дерево</option>
+        </select>
+        <span id="overview"></span>
+        <div id="legend"></div>
+      </div>
+      <div role="alert" id="warnings" hidden></div>
+      <div class="workspace">
+        <div id="viewport" tabindex="0" aria-label="Граф зависимостей">
+          <div id="surface"><div id="tree"></div></div>
+        </div>
+        <div id="message" hidden>
+          <svg viewBox="0 0 50 42"><rect x="1" y="14" width="15" height="14" rx="4"/><rect x="33" y="1" width="15" height="14" rx="4"/><rect x="33" y="27" width="15" height="14" rx="4"/><path d="M16 21c10 0 7-13 17-13M16 21c10 0 7 13 17 13"/></svg>
+          <h2 id="headline"></h2><p id="note"></p><button class="primary" id="choose">Выбрать символ</button>
+        </div>
+        <div class="tools" hidden>
+          <button id="minus" aria-label="Уменьшить масштаб">−</button><button id="zoom" title="Масштаб 100%">100%</button><button id="plus" aria-label="Увеличить масштаб">+</button>
+          <button id="fit" aria-label="Вместить все узлы" title="Вместить все узлы"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+        </div>
+      </div>
+      <section id="details" hidden>
+        <div class="title"><h2 id="detailTitle"></h2><span id="revision"></span><button id="refocus">Взять за источник <span>→</span></button></div>
+        <div id="credits" hidden></div>
+        <div id="chain"></div>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

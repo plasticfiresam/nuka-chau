@@ -1,0 +1,25 @@
+openapi: 3.0.3
+info: { title: Shop, version: 1.0.0 }
+paths:
+  /quote:
+    get:
+      operationId: getQuote
+      responses:
+        '200':
+          description: Total in minor currency units
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+  /currency:
+    get:
+      operationId: getCurrency
+      responses:
+        '200': { description: Currency code }
+components:
+  schemas:
+    Quote:
+      type: object
+      required: [total]
+      properties:
+        total: { type: integer }
