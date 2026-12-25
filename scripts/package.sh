@@ -23,7 +23,7 @@ if [[ $os == linux ]]; then
 fi
 go build -mod=readonly -trimpath -buildvcs=false -tags netgo,osusergo,sqlite_omit_load_extension \
   -ldflags "$ldflags" -o "$bundle/nuka-chau" ./cmd/nuka-chau
-cp README.md "$bundle/"
+cp README.md GUIDE.md "$bundle/"
 cp "$(go env GOROOT)/LICENSE" "$bundle/licenses/go/"
 go list -mod=readonly -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/nuka-chau |
   sort -u | while read -r module dir; do
