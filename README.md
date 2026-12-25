@@ -11,43 +11,28 @@ Nuka Chau показывает, какие файлы затрагивает и�
 
 ## Установка без сборки
 
-Выберите архив для своей платформы. Внутри — `nuka-chau` со встроенным UI
-и SQLite, каталог `adapters/` с готовыми парсерами и лицензии библиотек.
-**Go, C-компилятор и `npm install` не нужны.** Не отделяйте бинарник от `adapters/`:
-для запуска из любого каталога добавьте распакованную папку в `PATH` или
-создайте символическую ссылку на бинарник.
+На macOS и Linux можно использовать Homebrew или [скачать готовый архив](https://github.com/plasticfiresam/nuka-chau/releases/latest).
+UI, SQLite и парсеры входят в поставку. Go, C-компилятор и `npm install` не нужны.
+
+### Homebrew
+
+```sh
+brew install plasticfiresam/tap/nuka-chau
+nuka-chau --version
+```
+
+[Официальный tap](https://github.com/plasticfiresam/homebrew-tap) подбирает архив
+для вашей платформы, проверяет SHA-256 и устанавливает Node.js. Для обновления
+выполните `brew update && brew upgrade plasticfiresam/tap/nuka-chau`.
+
+### Стабильная версия без Homebrew
+
+Выберите `target` и выполните команды в пустом каталоге. Вход в GitHub не нужен.
 
 | Платформа | Apple Silicon / ARM64 | Intel / AMD x86-64 |
 |---|---|---|
 | macOS | `darwin-arm64` | `darwin-amd64` |
 | Linux | `linux-arm64` | `linux-amd64` |
-
-### Сборка из main
-
-До первого релиза используйте [сборки main](https://github.com/plasticfiresam/nuka-chau/actions/workflows/release.yml?query=branch%3Amain+event%3Apush).
-Войдите в GitHub, откройте успешный запуск и скачайте `nuka-chau-<target>` в разделе
-**Artifacts**. Распакуйте ZIP, затем вложенный `.tar.gz`. Срок хранения — 14 дней.
-
-Через [GitHub CLI](https://cli.github.com/) после `gh auth login` можно получить
-тот же архив. В пустом каталоге выполните команды, заменив `target` на значение
-из таблицы:
-
-```sh
-repo=plasticfiresam/nuka-chau
-target=darwin-arm64
-run=$(gh run list -R "$repo" -w release.yml -b main -e push -s success \
-  -L 1 --json databaseId -q '.[0].databaseId')
-test -n "$run" &&
-  gh run download "$run" -R "$repo" -n "nuka-chau-$target" &&
-  tar -xzf "nuka-chau-$target.tar.gz" &&
-  cd "nuka-chau-$target" &&
-  ./nuka-chau --version
-```
-
-### Стабильная версия
-
-После первого выпуска архивы и `SHA256SUMS` доступны в [GitHub Releases](https://github.com/plasticfiresam/nuka-chau/releases)
-без входа в GitHub. Для последнего стабильного релиза:
 
 ```sh
 target=darwin-arm64
@@ -57,11 +42,35 @@ curl -fLO "$base/$archive" &&
   curl -fLO "$base/SHA256SUMS" &&
   awk -v file="$archive" '$2 == file { print }' SHA256SUMS | shasum -a 256 -c - &&
   tar -xzf "$archive" &&
-  cd "nuka-chau-$target" &&
-  ./nuka-chau --version
+  export PATH="$PWD/nuka-chau-$target:$PATH" &&
+  nuka-chau --version
 ```
 
 На Linux вместо `shasum -a 256 -c -` подойдёт `sha256sum -c -`.
+Команда `export` действует для текущей сессии. Для постоянной установки добавьте
+распакованную папку в `PATH` или создайте символическую ссылку на бинарник.
+Оставьте каталог `adapters/` рядом с ним.
+
+### Сборка из main
+
+Для проверки изменений между релизами доступны [сборки main](https://github.com/plasticfiresam/nuka-chau/actions/workflows/release.yml?query=branch%3Amain+event%3Apush).
+Войдите в GitHub, откройте успешный запуск и скачайте `nuka-chau-<target>` в разделе
+**Artifacts**. Распакуйте ZIP, затем вложенный `.tar.gz`. Срок хранения — 14 дней.
+
+Либо используйте [GitHub CLI](https://cli.github.com/) после `gh auth login`.
+В пустом каталоге выполните команды, заменив `target` на значение из таблицы:
+
+```sh
+repo=plasticfiresam/nuka-chau
+target=darwin-arm64
+run=$(gh run list -R "$repo" -w release.yml -b main -e push -s success \
+  -L 1 --json databaseId -q '.[0].databaseId')
+test -n "$run" &&
+  gh run download "$run" -R "$repo" -n "nuka-chau-$target" &&
+  tar -xzf "nuka-chau-$target.tar.gz" &&
+  export PATH="$PWD/nuka-chau-$target:$PATH" &&
+  nuka-chau --version
+```
 
 ### Что нужно во время работы
 
@@ -75,25 +84,17 @@ curl -fLO "$base/$archive" &&
 Эти инструменты не входят в архив. Утилита ищет их в `PATH` или в окружении
 проекта. Для анализа по `-from` репозиторий Git не требуется.
 
-### Homebrew
-
-Официального tap пока нет. При выпуске версии workflow прикладывает к релизу
-формулу `nuka-chau.rb` для [собственного tap](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap).
-Она выбирает архив по ОС и процессору, проверяет SHA-256 и устанавливает Node.js.
-Чтобы распространять утилиту через свой tap, опубликуйте формулу в нём под
-именем `Formula/nuka-chau.rb`. Обновление tap не выполняется автоматически.
-
 ## Первый запуск
 
-Пример из распакованного архива: нужны только `node` и два файла. PHP, Git
+Примеру нужен `node` (Homebrew ставит его вместе с утилитой). PHP, Git
 и клонирование репозитория не требуются.
 
 ```sh
 demo=$(mktemp -d)
 echo '<?php class Price { public static function total() { return 12; } }' > "$demo/Price.php"
 echo '<?php class Cart { public function get() { return Price::total(); } }' > "$demo/Cart.php"
-./nuka-chau -root "$demo" -adapter php -from 'Price.php#Price.total'
-./nuka-chau -root "$demo" -adapter php -from 'Price.php#Price.total' -ui
+nuka-chau -root "$demo" -adapter php -from 'Price.php#Price.total'
+nuka-chau -root "$demo" -adapter php -from 'Price.php#Price.total' -ui
 ```
 
 `Price.php` — источник (L0). `Cart.php` вызывает `Price::total()` и получает
@@ -139,6 +140,10 @@ Node.js и выполните `npm ci --prefix adapters --ignore-scripts`. Пр�
 успеха всех четырёх сборок. В релиз попадают проверенные архивы, `nuka-chau.rb`
 и `SHA256SUMS`. Слияние в `main`, ручной запуск и pull request создают только
 временные артефакты, без релиза.
+
+Для обновления Homebrew сверьте `nuka-chau.rb` с `SHA256SUMS` и опубликуйте
+её как `Formula/nuka-chau.rb` в [tap](https://github.com/plasticfiresam/homebrew-tap).
+Этот шаг выполняется отдельно от выпуска на GitHub.
 
 ## Анализ своего проекта
 
