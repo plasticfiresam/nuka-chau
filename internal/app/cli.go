@@ -16,6 +16,8 @@ import (
 
 const allDepth = -1
 
+var version = "dev"
+
 func parseDepth(input string) (int, error) {
 	if input == "all" {
 		return allDepth, nil
@@ -48,6 +50,7 @@ func Run(ctx context.Context, args []string, out io.Writer) error {
 		fmt.Fprintln(flags.Output(), "Usage: nuka-chau [index | plan -from TARGET | review [-since snapshot|ID]] [flags]")
 		flags.PrintDefaults()
 	}
+	showVersion := flags.Bool("version", false, "print version and exit")
 	cacheDir := flags.String("cache-dir", os.Getenv("NUKA_CACHE_DIR"), "directory for private SQLite indexes (default: user cache)")
 	noCache := flags.Bool("no-cache", false, "analyze without reading or writing a persistent index")
 	rebuild := flags.Bool("rebuild", false, "rebuild index facts, retaining the explicit plan (index only)")
@@ -75,6 +78,10 @@ func Run(ctx context.Context, args []string, out io.Writer) error {
 	port := flags.Int("port", 7331, "local UI port; 0 chooses a free port")
 	config := flags.String("adapter", "", "dart, flutter, ts, php, react-native, nuxt, or a trusted LSP JSON file")
 	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if *showVersion {
+		_, err := fmt.Fprintf(out, "nuka-chau %s\n", version)
 		return err
 	}
 	set := map[string]bool{}

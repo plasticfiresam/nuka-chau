@@ -1,10 +1,110 @@
 # Nuka Chau
 
-Nuka Chau показывает, где используется изменённый код и какие файлы зависят
-от него дальше по цепочке. Источником может быть Git diff или выбранный
-символ. Результат доступен как интерактивный граф, текст или JSON для агента.
+Nuka Chau показывает, какие файлы затрагивает изменение, даже если в них нет
+прямых правок. До начала работы выберите файл, метод или строку. После —
+сравните результат с Git или сохранённым планом. Для каждого файла доступны
+цепочка зависимостей, глубина и вклад независимых источников.
 
-## Быстрый старт
+[Установка](#установка-без-сборки) · [Первый запуск](#первый-запуск) ·
+[План и проверка](#sqlite-и-разовые-запуски) · [JSON для агента](#контекст-для-агента) ·
+[Граф и баллы](#граф-и-баллы-влияния) · [Несколько проектов](#несколько-языков-и-проектов)
+
+## Установка без сборки
+
+Выберите архив для своей платформы. Внутри — `nuka-chau` со встроенным UI
+и SQLite, каталог `adapters/` с готовыми парсерами и лицензии библиотек.
+**Go, C-компилятор и `npm install` не нужны.** Не отделяйте бинарник от `adapters/`:
+для запуска из любого каталога добавьте распакованную папку в `PATH` или
+создайте символическую ссылку на бинарник.
+
+| Платформа | Apple Silicon / ARM64 | Intel / AMD x86-64 |
+|---|---|---|
+| macOS | `darwin-arm64` | `darwin-amd64` |
+| Linux | `linux-arm64` | `linux-amd64` |
+
+### Сборка из main
+
+До первого релиза используйте [сборки main](https://github.com/plasticfiresam/nuka-chau/actions/workflows/release.yml?query=branch%3Amain+event%3Apush).
+Войдите в GitHub, откройте успешный запуск и скачайте `nuka-chau-<target>` в разделе
+**Artifacts**. Распакуйте ZIP, затем вложенный `.tar.gz`. Срок хранения — 14 дней.
+
+Через [GitHub CLI](https://cli.github.com/) после `gh auth login` можно получить
+тот же архив. В пустом каталоге выполните команды, заменив `target` на значение
+из таблицы:
+
+```sh
+repo=plasticfiresam/nuka-chau
+target=darwin-arm64
+run=$(gh run list -R "$repo" -w release.yml -b main -e push -s success \
+  -L 1 --json databaseId -q '.[0].databaseId')
+test -n "$run" &&
+  gh run download "$run" -R "$repo" -n "nuka-chau-$target" &&
+  tar -xzf "nuka-chau-$target.tar.gz" &&
+  cd "nuka-chau-$target" &&
+  ./nuka-chau --version
+```
+
+### Стабильная версия
+
+После первого выпуска архивы и `SHA256SUMS` доступны в [GitHub Releases](https://github.com/plasticfiresam/nuka-chau/releases)
+без входа в GitHub. Для последнего стабильного релиза:
+
+```sh
+target=darwin-arm64
+base=https://github.com/plasticfiresam/nuka-chau/releases/latest/download
+archive="nuka-chau-$target.tar.gz"
+curl -fLO "$base/$archive" &&
+  curl -fLO "$base/SHA256SUMS" &&
+  awk -v file="$archive" '$2 == file { print }' SHA256SUMS | shasum -a 256 -c - &&
+  tar -xzf "$archive" &&
+  cd "nuka-chau-$target" &&
+  ./nuka-chau --version
+```
+
+На Linux вместо `shasum -a 256 -c -` подойдёт `sha256sum -c -`.
+
+### Что нужно во время работы
+
+| Сценарий | Внешний инструмент |
+|---|---|
+| Сравнение с коммитом или сохранённым планом | Git |
+| PHP, Nuxt, структурное сравнение и фрагменты кода | Node.js (`node`, в CI — версия 24) |
+| JavaScript, TypeScript, React Native | TypeScript 7 (`tsc` с поддержкой `--lsp`) |
+| Dart, Flutter | Dart SDK или Flutter SDK с подготовленными зависимостями проекта |
+
+Эти инструменты не входят в архив. Утилита ищет их в `PATH` или в окружении
+проекта. Для анализа по `-from` репозиторий Git не требуется.
+
+### Homebrew
+
+Официального tap пока нет. При выпуске версии workflow прикладывает к релизу
+формулу `nuka-chau.rb` для [собственного tap](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap).
+Она выбирает архив по ОС и процессору, проверяет SHA-256 и устанавливает Node.js.
+Чтобы распространять утилиту через свой tap, опубликуйте формулу в нём под
+именем `Formula/nuka-chau.rb`. Обновление tap не выполняется автоматически.
+
+## Первый запуск
+
+Пример из распакованного архива: нужны только `node` и два файла. PHP, Git
+и клонирование репозитория не требуются.
+
+```sh
+demo=$(mktemp -d)
+echo '<?php class Price { public static function total() { return 12; } }' > "$demo/Price.php"
+echo '<?php class Cart { public function get() { return Price::total(); } }' > "$demo/Cart.php"
+./nuka-chau -root "$demo" -adapter php -from 'Price.php#Price.total'
+./nuka-chau -root "$demo" -adapter php -from 'Price.php#Price.total' -ui
+```
+
+`Price.php` — источник (L0). `Cart.php` вызывает `Price::total()` и получает
+100 баллов (L1). Откройте http://127.0.0.1:7331, удалите вызов из `Cart.php`
+и сохраните файл: связь исчезнет. Верните вызов — граф обновится снова.
+Остановить сервер можно через `Ctrl+C`.
+
+Дальнейшие команды с `internal/app/testdata/` используют примеры из
+[исходного репозитория](internal/app/testdata), а не из бинарного архива.
+
+## Запуск из исходников
 
 Для сборки нужны Go 1.23+ с CGO и C-компилятор. Для примера ниже нужен
 TypeScript 7 (`tsc --lsp --stdio` в `PATH`). Выполните в корне репозитория:
@@ -24,6 +124,21 @@ Node.js и выполните `npm ci --prefix adapters --ignore-scripts`. Пр�
 бинарника скопируйте рядом с ним `adapters/` вместе с зависимостями.
 Для запуска всех тестов нужны также Git, TypeScript 7, Dart и Flutter SDK:
 `go test ./...`.
+
+### Выпуск версии
+
+[Build binaries](.github/workflows/release.yml) собирает нативные архивы при
+изменениях `main`, в pull request и при ручном запуске. Каждый runner запускает
+распакованный CLI через символическую ссылку и проверяет PHP, Nuxt, контекст
+и повторное использование индекса. Локальный эквивалент для своей платформы:
+`bash scripts/package.sh` (нужны также Node.js, npm и jq). Результат — `dist/`.
+
+В артефактах Actions из `main` флаг `--version` показывает `dev-` и первые
+12 символов SHA коммита. При обычном `go build` версия — `dev`.
+Только отправка стабильного тега вида `v1.2.3` создаёт GitHub Release после
+успеха всех четырёх сборок. В релиз попадают проверенные архивы, `nuka-chau.rb`
+и `SHA256SUMS`. Слияние в `main`, ручной запуск и pull request создают только
+временные артефакты, без релиза.
 
 ## Анализ своего проекта
 
@@ -50,8 +165,8 @@ Node.js и выполните `npm ci --prefix adapters --ignore-scripts`. Пр�
 ### SQLite и разовые запуски
 
 CLI автоматически сверяет локальный индекс с файлами перед обходом графа.
-Для SQLite нужна сборка Go с CGO и C-компилятором; отдельный сервер или
-установленная утилита `sqlite3` не нужны. `-ui` по-прежнему держит живой
+SQLite включён в готовые сборки; отдельный сервер или установленная
+утилита `sqlite3` не нужны. `-ui` держит живой
 индекс только до остановки watcher. Без `-ui` фоновых процессов не остаётся.
 
 ```sh
@@ -98,9 +213,9 @@ CLI автоматически сверяет локальный индекс с
 
 ### Контекст для агента
 
-Для структурного сравнения Git и разбора мест использования нужны Node.js и
-`npm ci --prefix adapters --ignore-scripts` из каталога Nuka Chau. Парсеры
-поставляются с утилитой, не загружают приложение или его плагины.
+Для структурного сравнения Git и разбора мест использования нужен Node.js.
+Парсеры входят в готовые архивы; при запуске из исходников установите их
+как описано выше. Они не загружают приложение или его плагины.
 
 ```sh
 ./nuka-chau -root internal/app/testdata/flow -context -from 'price.ts#price' -limit 5

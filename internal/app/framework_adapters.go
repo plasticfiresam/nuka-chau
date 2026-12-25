@@ -6,16 +6,21 @@ import (
 	"runtime"
 )
 
-// Resolve the bundled adapter relative to Nuka Chau, never the repository
-// under analysis. go run places the binary in a temporary build directory.
+// Resolve the bundled adapter relative to the real executable, not its symlink
+// or the project under analysis. go run needs an absolute source path instead.
 func astServer() string {
 	bin, _ := os.Executable()
+	if real, err := filepath.EvalSymlinks(bin); err == nil {
+		bin = real
+	}
 	path := filepath.Join(filepath.Dir(bin), "adapters", "server.cjs")
 	if _, err := os.Stat(path); err == nil {
 		return path
 	}
-	_, src, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(src), "..", "..", "adapters", "server.cjs")
+	if _, src, _, ok := runtime.Caller(0); ok && filepath.IsAbs(src) {
+		return filepath.Join(filepath.Dir(src), "..", "..", "adapters", "server.cjs")
+	}
+	return path
 }
 
 func phpAdapter(_ string) *adapter {
